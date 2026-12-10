@@ -15,7 +15,8 @@ Status: `main`. The published tag is `v1.0.0`. Later releases use `vMAJOR.MINOR.
 
 - `src/sync-game-mods.ps1` and `src/sync-game-mods.template.bat` stay side by side. The template calls `%~dp0sync-game-mods.ps1`.
 - A packaged zip places those two files, `LICENSE`, and `README.md` at the zip root.
-- `assets/` holds the support graphic. Do not put it under `src/`.
+- `assets/branding/` holds this project's banner and the support graphic. Do not put those under `src/`.
+- A packaged zip uses `packaging/README.md` as its `README.md`.
 
 The `v1.0.0` zip is the original release file. Do not rebuild it. A later upload attaches those exact bytes to tag `v1.0.0`.
 

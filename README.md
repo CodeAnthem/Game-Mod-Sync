@@ -1,6 +1,8 @@
-# Game Mod Sync
+![Game Mod Sync mirrors selected game folders from a share onto a Windows PC](assets/branding/banner-github.webp)
 
-Game Mod Sync mirrors selected game folders from a share onto this PC. A game folder is copied only when that folder already exists both on the share and on the PC.
+![PowerShell](https://img.shields.io/badge/PowerShell-5391FE?logo=powershell&logoColor=white) ![Windows](https://img.shields.io/badge/Windows-0078D6?logo=windows&logoColor=white)
+
+Game Mod Sync mirrors a game folder only when that folder already exists both on the share and on this PC.
 
 ## Features
 
@@ -9,13 +11,19 @@ Game Mod Sync mirrors selected game folders from a share onto this PC. A game fo
 - The default copy is `robocopy /MIR`. Files on the PC that are not on the share are deleted.
 - Several batch files can call the same script with different paths and game lists.
 
-## Quick start
+## Install from a release archive
+
+The archive places `sync-game-mods.ps1` and `sync-game-mods.template.bat` in the same folder, with `LICENSE` and its own README. Copy the template to another name in that folder, then edit the copy. The template calls `sync-game-mods.ps1` beside it.
+
+## Install from this checkout
+
+The script and the template are side by side in `src/`. Copy `src/sync-game-mods.ps1` and a renamed copy of `src/sync-game-mods.template.bat` into the folder you run. Leave the template in this repository unchanged.
+
+## Run
 
 Requires Windows 10 or later and `robocopy`.
 
-1. Copy `src/sync-game-mods.ps1` and `src/sync-game-mods.template.bat` into the same folder. A release zip already places them side by side.
-2. Optionally rename the template, for example to `sync-my-games.bat`. Leave the template in the repository unchanged.
-3. Set the three values at the top of that copy:
+Set the three values at the top of the copied batch file:
 
 ```bat
 set "REMOTE_ROOT=\\server\share\Games"
@@ -23,15 +31,13 @@ set "LOCAL_ROOT=D:\Games"
 set "GAMES=Game One,Game Two"
 ```
 
-4. Double-click the batch file. The log is written next to that batch file.
-
-`/MIR` deletes local files that are not on the share. Read the switch comments in the template before changing `ROBO_ARGS`.
+`/MIR` deletes local files that are not on the share. Read the switch comments in the template before changing `ROBO_ARGS`. The log is written next to the batch file you run.
 
 ## Versions and platforms
 
 - Tested: Windows PowerShell 5.1 and `robocopy` against isolated directories. A mirror, an excluded file, a missing game folder, a missing root, and a failed copy were run for this tree.
 - Supported: Windows 10 or later.
-- Released version: `v1.0.0`. That tag stays where it is. See [CHANGELOG.md](CHANGELOG.md).
+- Released tag: `v1.0.0`. That tag stays where it is. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Documentation
 
@@ -40,6 +46,7 @@ set "GAMES=Game One,Game Two"
 | [AGENTS.md](AGENTS.md) | Rules for an agent editing this repository |
 | [CHANGELOG.md](CHANGELOG.md) | Published and unreleased behavior |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to report a change |
+| [packaging/README.md](packaging/README.md) | README placed in a release archive |
 
 ## Support
 

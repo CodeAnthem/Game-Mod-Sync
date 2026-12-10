@@ -6,6 +6,10 @@ on:
         description: New version tag, vMAJOR.MINOR.PATCH
         required: true
         type: string
+      commit:
+        description: Full SHA of the reviewed commit on main
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
@@ -19,12 +23,18 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - name: require main
+      - name: require the reviewed commit
         env:
           REF: ${{ github.ref }}
+          COMMIT: ${{ inputs.commit }}
+          SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          test "$REF" = "refs/heads/main"
+          head=$(git rev-parse HEAD)
+          if [ "$REF" != "refs/heads/main" ] || [ "$head" != "$COMMIT" ] || [ "$SHA" != "$COMMIT" ]; then
+            printf '%s\n' "This run is not the reviewed commit on main." >&2
+            exit 1
+          fi
       - name: refuse an existing version
         env:
           TAG: ${{ inputs.tag }}
@@ -35,24 +45,30 @@ jobs:
             printf '%s\n' "Tag must look like vMAJOR.MINOR.PATCH." >&2
             exit 1
           fi
-          status=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" -i | head -n 1)
-          case "$status" in
-            *200*) printf '%s\n' "Tag ${TAG} already exists." >&2; exit 1 ;;
-            *404*) ;;
-            *) printf '%s\n' "Could not check tag ${TAG}." >&2; exit 1 ;;
-          esac
           set +e
-          view=$(gh release view "$TAG" 2>&1)
-          view_rc=$?
+          gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" >/tmp/tag-body 2>/tmp/tag-err
+          tag_rc=$?
           set -e
-          if [ "$view_rc" -eq 0 ]; then
+          if [ "$tag_rc" -eq 0 ]; then
+            printf '%s\n' "Tag ${TAG} already exists." >&2
+            exit 1
+          fi
+          if ! grep -q '404' /tmp/tag-err; then
+            printf '%s\n' "Could not check tag ${TAG}." >&2
+            exit 1
+          fi
+          set +e
+          gh release view "$TAG" >/tmp/rel-body 2>/tmp/rel-err
+          rel_rc=$?
+          set -e
+          if [ "$rel_rc" -eq 0 ]; then
             printf '%s\n' "Release ${TAG} already exists." >&2
             exit 1
           fi
-          printf '%s\n' "$view" | grep -qi 'not found' || {
+          if ! grep -qi 'not found' /tmp/rel-err; then
             printf '%s\n' "Could not check release ${TAG}." >&2
             exit 1
-          }
+          fi
       - name: package
         env:
           TAG: ${{ inputs.tag }}
@@ -67,7 +83,7 @@ jobs:
           out = Path(f"sync-game-mods-{tag}.zip")
           with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as archive:
               archive.write("LICENSE", "LICENSE")
-              archive.write("README.md", "README.md")
+              archive.write("packaging/README.md", "README.md")
               archive.write("src/sync-game-mods.ps1", "sync-game-mods.ps1")
               archive.write("src/sync-game-mods.template.bat", "sync-game-mods.template.bat")
           names = zipfile.ZipFile(out).namelist()
@@ -80,17 +96,19 @@ jobs:
           missing = [name for name in required if name not in names]
           if missing:
               raise SystemExit("package missing: " + ", ".join(missing))
-          if any(name.startswith("src/") for name in names):
+          if any(name.startswith("src/") or name.startswith("packaging/") for name in names):
               raise SystemExit("package used the repository layout")
           PY
       - name: draft release
         env:
           TAG: ${{ inputs.tag }}
+          COMMIT: ${{ inputs.commit }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           gh release create "$TAG" \
             --draft \
+            --target "$COMMIT" \
             --title "$TAG" \
             --notes-file CHANGELOG.md \
             "sync-game-mods-${TAG}.zip"
