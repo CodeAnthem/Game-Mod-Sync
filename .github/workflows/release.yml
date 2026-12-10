@@ -1,0 +1,96 @@
+name: release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: New version tag, vMAJOR.MINOR.PATCH
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: require main
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          test "$REF" = "refs/heads/main"
+      - name: refuse an existing version
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! printf '%s\n' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            printf '%s\n' "Tag must look like vMAJOR.MINOR.PATCH." >&2
+            exit 1
+          fi
+          status=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" -i | head -n 1)
+          case "$status" in
+            *200*) printf '%s\n' "Tag ${TAG} already exists." >&2; exit 1 ;;
+            *404*) ;;
+            *) printf '%s\n' "Could not check tag ${TAG}." >&2; exit 1 ;;
+          esac
+          set +e
+          view=$(gh release view "$TAG" 2>&1)
+          view_rc=$?
+          set -e
+          if [ "$view_rc" -eq 0 ]; then
+            printf '%s\n' "Release ${TAG} already exists." >&2
+            exit 1
+          fi
+          printf '%s\n' "$view" | grep -qi 'not found' || {
+            printf '%s\n' "Could not check release ${TAG}." >&2
+            exit 1
+          }
+      - name: package
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          python3 - "$TAG" <<'PY'
+          import sys
+          import zipfile
+          from pathlib import Path
+
+          tag = sys.argv[1]
+          out = Path(f"sync-game-mods-{tag}.zip")
+          with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+              archive.write("LICENSE", "LICENSE")
+              archive.write("README.md", "README.md")
+              archive.write("src/sync-game-mods.ps1", "sync-game-mods.ps1")
+              archive.write("src/sync-game-mods.template.bat", "sync-game-mods.template.bat")
+          names = zipfile.ZipFile(out).namelist()
+          required = [
+              "LICENSE",
+              "README.md",
+              "sync-game-mods.ps1",
+              "sync-game-mods.template.bat",
+          ]
+          missing = [name for name in required if name not in names]
+          if missing:
+              raise SystemExit("package missing: " + ", ".join(missing))
+          if any(name.startswith("src/") for name in names):
+              raise SystemExit("package used the repository layout")
+          PY
+      - name: draft release
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" \
+            --draft \
+            --title "$TAG" \
+            --notes-file CHANGELOG.md \
+            "sync-game-mods-${TAG}.zip"
