@@ -1,6 +1,6 @@
 ![Game Mod Sync mirrors selected game folders from a share onto a Windows PC](assets/branding/banner-github.webp)
 
-![PowerShell](https://img.shields.io/badge/PowerShell-5391FE?logo=powershell&logoColor=white) ![Windows](https://img.shields.io/badge/Windows-0078D6?logo=windows&logoColor=white)
+![lines of code](https://github.com/CodeAnthem/Game-Mod-Sync/raw/images/loc.svg) ![PowerShell](https://img.shields.io/badge/PowerShell-5391FE?logo=powershell&logoColor=white) ![Windows](https://img.shields.io/badge/Windows-0078D6?logo=windows&logoColor=white)
 
 Game Mod Sync mirrors a game folder only when that folder already exists both on the share and on this PC.
 
@@ -12,6 +12,8 @@ Game Mod Sync mirrors a game folder only when that folder already exists both on
 - Several batch files can call the same script with different paths and game lists.
 
 ## Install from a release archive
+
+Download [sync-game-mods-v1.0.0.zip](https://github.com/CodeAnthem/Game-Mod-Sync/releases/download/v1.0.0/sync-game-mods-v1.0.0.zip).
 
 The archive places `sync-game-mods.ps1` and `sync-game-mods.template.bat` in the same folder, with `LICENSE` and its own README. Copy the template to another name in that folder, then edit the copy. The template calls `sync-game-mods.ps1` beside it.
 
