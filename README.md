@@ -1,38 +1,21 @@
-# Sync Game Mods
+# Game Mod Sync
 
-![Lines of Code](https://raw.githubusercontent.com/CodeAnthem/sync-game-mods/images/loc.svg) ![PowerShell](https://img.shields.io/badge/PowerShell-5391FE?logo=powershell&logoColor=white) ![Windows](https://img.shields.io/badge/Windows-0078D6?logo=windows&logoColor=white) [![GitHub latest commit](https://badgen.net/github/last-commit/CodeAnthem/sync-game-mods)](https://GitHub.com/CodeAnthem/sync-game-mods/commit/) [![GitHub license](https://img.shields.io/github/license/CodeAnthem/sync-game-mods.svg)](https://github.com/CodeAnthem/sync-game-mods/blob/master/LICENSE)
-
-Mirror selected game folders from a share onto this PC. Windows 10 or later.
-
-```text
-\\server\share\Games              D:\Games
-        Game One      ------->    Game One
-        Game Two      ------->    Game Two
-        Game Three    xxxxxxxx
-                      xxxxxxxx    Game Four
-```
-
-For each configured game:
-
-- Skip it when that folder is missing on the share or on this PC
-- Otherwise mirror the share folder onto the local one
-
-
+Game Mod Sync mirrors selected game folders from a share onto this PC. A game folder is copied only when that folder already exists both on the share and on the PC.
 
 ## Features
 
-- Temp files are skipped by default.
-- Files and folders can be excluded in the configuration.
-- Robocopy arguments can be changed. The comments in the batch file explain each switch.
-
-
+- Missing folders are skipped. A missing root stops the run.
+- Temp files, logs, and a few Windows junk names are skipped unless the batch file sets its own list.
+- The default copy is `robocopy /MIR`. Files on the PC that are not on the share are deleted.
+- Several batch files can call the same script with different paths and game lists.
 
 ## Quick start
 
-1. Download the [latest release](https://github.com/CodeAnthem/sync-game-mods/releases/latest) and unpack the zip.
-2. Optionally rename `sync-game-mods.template.bat`, for example to `sync-my-games.bat`.
-3. Make sure the games folder is a share this PC can reach. Read-only access is enough.
-4. Set the paths in the batch file:
+Requires Windows 10 or later and `robocopy`.
+
+1. Copy `src/sync-game-mods.ps1` and `src/sync-game-mods.template.bat` into the same folder. A release zip already places them side by side.
+2. Optionally rename the template, for example to `sync-my-games.bat`. Leave the template in the repository unchanged.
+3. Set the three values at the top of that copy:
 
 ```bat
 set "REMOTE_ROOT=\\server\share\Games"
@@ -40,7 +23,30 @@ set "LOCAL_ROOT=D:\Games"
 set "GAMES=Game One,Game Two"
 ```
 
-1. Double-click the batch file on the PC that should receive the game files.
-2. Optionally check the log written next to the batch file.
+4. Double-click the batch file. The log is written next to that batch file.
 
-You can keep several batch files, each with its own configuration.
+`/MIR` deletes local files that are not on the share. Read the switch comments in the template before changing `ROBO_ARGS`.
+
+## Versions and platforms
+
+- Tested: Windows PowerShell 5.1 and `robocopy` against isolated directories. A mirror, an excluded file, a missing game folder, a missing root, and a failed copy were run for this tree.
+- Supported: Windows 10 or later.
+- Released version: `v1.0.0`. That tag stays where it is. See [CHANGELOG.md](CHANGELOG.md).
+
+## Documentation
+
+| Document | Contents |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) | Rules for an agent editing this repository |
+| [CHANGELOG.md](CHANGELOG.md) | Published and unreleased behavior |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | How to report a change |
+
+## Support
+
+If you find Game Mod Sync useful, consider supporting its development.
+
+<a href="https://www.paypal.com/donate/?hosted_button_id=EFU8CAGQCA362"><img src="assets/branding/support.svg" width="248" alt="Support my work"></a>
+
+## License
+
+MIT. See [LICENSE](LICENSE).

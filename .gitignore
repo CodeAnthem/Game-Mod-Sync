@@ -77,4 +77,4 @@ Session.vim
 Sessionx.vim
 
 # Keep
-!sync-game-mods.template.bat
+!src/sync-game-mods.template.bat
