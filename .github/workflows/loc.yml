@@ -30,6 +30,8 @@ jobs:
           persist-credentials: false
       - name: count
         uses: CodeAnthem/GHA-LoC-Badge@2447899fb1cf9fa092c09a94006a3508b4d4d911 # reviewed commit; the action publishes the badge and skips blank lines
+        env:
+          GH_TOKEN: ${{ github.token }}
         with:
           directory: .
           badge: loc.svg
