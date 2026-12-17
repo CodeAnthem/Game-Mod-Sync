@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - The script and template live in `src/`. A packaged zip still places them side by side.
+- Update reviewed workflow action pins, add native PowerShell syntax validation, and make draft release packaging locally reproducible with exact member and checksum verification.
 
 ## [1.0.0]
 

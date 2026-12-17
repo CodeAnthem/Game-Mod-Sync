@@ -1,0 +1,38 @@
+name: PowerShell validation
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - src/**/*.ps1
+      - src/**/*.psm1
+      - .github/workflows/powershell-validation.yml
+permissions:
+  contents: read
+jobs:
+  parse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: native parser
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $files = @(Get-ChildItem -Path ./src -Recurse -File -Include *.ps1, *.psm1 | Sort-Object FullName)
+          if ($files.Count -eq 0) { throw 'No PowerShell sources found.' }
+          $failed = 0
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
+            foreach ($err in $errors) {
+              Write-Host ("{0}: {1}" -f $file.FullName, $err)
+              $failed++
+            }
+          }
+          if ($failed -gt 0) { throw "Native PowerShell parser reported $failed error(s)." }

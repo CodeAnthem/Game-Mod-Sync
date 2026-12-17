@@ -12,6 +12,9 @@ on:
         type: string
 permissions:
   contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
 jobs:
   package:
     runs-on: ubuntu-24.04
@@ -20,8 +23,9 @@ jobs:
       contents: write
     steps:
       - name: checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.commit }}
           persist-credentials: false
       - name: require the reviewed commit
         env:
@@ -33,6 +37,10 @@ jobs:
           head=$(git rev-parse HEAD)
           if [ "$REF" != "refs/heads/main" ] || [ "$head" != "$COMMIT" ] || [ "$SHA" != "$COMMIT" ]; then
             printf '%s\n' "This run is not the reviewed commit on main." >&2
+            exit 1
+          fi
+          if ! printf '%s\n' "$COMMIT" | grep -Eq '^[0-9a-f]{40}$'; then
+            printf '%s\n' "Commit must be a full 40-character lowercase hex SHA." >&2
             exit 1
           fi
       - name: refuse an existing version
@@ -74,31 +82,10 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          python3 - "$TAG" <<'PY'
-          import sys
-          import zipfile
-          from pathlib import Path
-
-          tag = sys.argv[1]
-          out = Path(f"sync-game-mods-{tag}.zip")
-          with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-              archive.write("LICENSE", "LICENSE")
-              archive.write("packaging/README.md", "README.md")
-              archive.write("src/sync-game-mods.ps1", "sync-game-mods.ps1")
-              archive.write("src/sync-game-mods.template.bat", "sync-game-mods.template.bat")
-          names = zipfile.ZipFile(out).namelist()
-          required = [
-              "LICENSE",
-              "README.md",
-              "sync-game-mods.ps1",
-              "sync-game-mods.template.bat",
-          ]
-          missing = [name for name in required if name not in names]
-          if missing:
-              raise SystemExit("package missing: " + ", ".join(missing))
-          if any(name.startswith("src/") or name.startswith("packaging/") for name in names):
-              raise SystemExit("package used the repository layout")
-          PY
+          python3 packaging/build_release_zip.py --tag "$TAG" --output-dir .
+          test -f "sync-game-mods-${TAG}.zip"
+          test -f "sync-game-mods-${TAG}.zip.sha256"
+          sha256sum -c "sync-game-mods-${TAG}.zip.sha256"
       - name: draft release
         env:
           TAG: ${{ inputs.tag }}
@@ -111,4 +98,5 @@ jobs:
             --target "$COMMIT" \
             --title "$TAG" \
             --notes-file CHANGELOG.md \
-            "sync-game-mods-${TAG}.zip"
+            "sync-game-mods-${TAG}.zip" \
+            "sync-game-mods-${TAG}.zip.sha256"

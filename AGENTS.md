@@ -18,11 +18,30 @@ Status: `main`. The published tag is `v1.0.0`. Later releases use `vMAJOR.MINOR.
 - `assets/branding/` holds this project's banner and the support graphic. Do not put those under `src/`.
 - A packaged zip uses `packaging/README.md` as its `README.md`.
 
-The `v1.0.0` zip is the original release file. Do not rebuild it. A later upload attaches those exact bytes to tag `v1.0.0`.
+The `v1.0.0` zip is the original release file. Do not rebuild or replace it.
+
+## Release packaging
+
+Use the same standard-library builder locally and in the manual draft release workflow:
+
+```bash
+python3 packaging/build_release_zip.py --tag vX.Y.Z --output-dir .
+```
+
+Use a fresh output directory on a filesystem supporting hard links (such as the WSL Linux filesystem). The builder checks the exact four members, CRC and source bytes, refuses symlinks and existing outputs, and produces a `.sha256` sidecar. The release job has `contents: write` for every step; only draft creation requires it. Checkout does not persist credentials. Validate the exact commit before dispatch; do not dispatch without maintainer approval.
+
+## Workflow pins
+
+| Workflow | Action | Pin |
+| --- | --- | --- |
+| All three | `actions/checkout` | `3d3c42e5aac5ba805825da76410c181273ba90b1` (v7.0.1) |
+| `loc.yml` | `CodeAnthem/GHA-LoC-Badge` | `@v2` (reviewed v2.0.1, `f0269b7e4b64eaf2ab4aebde49362d2559bde2e8` at review) |
+
+Central review dated 2026-12-17: the maintainer accepted checkout v7.0.1's documented two runtime findings and 35 full-lockfile findings; this is not a clean audit. Recheck centrally when evidence is stale or the pin changes. LoC v2.0.1 had zero findings. Validate maintained workflows with actionlint and record the binary version and verified archive digest in review evidence.
 
 ## Checks
 
-Use directories created for the test. Pass `-LogFile` so the log is not written beside the script in this checkout.
+The PowerShell validation workflow uses the native parser without external modules; it is not a Windows runtime test. Use directories created for runtime tests. Pass `-LogFile` so the log is not written beside the script in this checkout.
 
 Cover a file that is mirrored, a name matched by `-Exclude`, a game folder that is missing locally, a missing root, and a Robocopy exit of 8 or higher. A failed copy prints `[FAIL]` and the script exits 1.
 
@@ -42,4 +61,4 @@ Ask the maintainer before a push that was not authorized, a tag, a release, a vi
 ## Current gaps
 
 - The mirror was tested on local directories, not on an SMB share.
-- The lines-of-code badge is produced by the workflow. The README does not link `loc.svg` until that file exists.
+- Root and selected-directory junctions/reparse points and ambiguous Windows folder names require further safety review and disposable Windows runtime tests before public release.
