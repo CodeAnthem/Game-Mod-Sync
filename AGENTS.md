@@ -61,4 +61,5 @@ Ask the maintainer before a push that was not authorized, a tag, a release, a vi
 ## Current gaps
 
 - The mirror was tested on local directories, not on an SMB share.
-- Root and selected-directory junctions/reparse points and ambiguous Windows folder names require further safety review and disposable Windows runtime tests before public release.
+- Windows PowerShell 5.1.19041.7417: native parser and all 13 disposable mirror-safety cases passed on 2026-12-17, including nested destination junctions.
+- The destination preflight rejects reparse points, including those below a selected game. It adds a directory traversal before copying. Concurrent filesystem changes, aliased roots and server-side SMB redirection are not proven safe. Use trusted, stable paths.

@@ -60,12 +60,91 @@ function Get-NormalizedRoot {
     if ([string]::IsNullOrWhiteSpace($trimmed)) {
         throw 'A root path is empty.'
     }
-    return $trimmed
+    if ($trimmed -notmatch '^(?:[A-Za-z]:[\\/]|\\\\[^\\/]+\\[^\\/]+(?:\\|$))' -or
+        $trimmed -match '^\\\\[?.]\\') {
+        throw 'Use an absolute drive path or a standard UNC share path.'
+    }
+    $full = [System.IO.Path]::GetFullPath($trimmed)
+    $root = [System.IO.Path]::GetPathRoot($full)
+    if ($full.Length -gt $root.Length) {
+        $full = $full.TrimEnd([char[]]@('\', '/'))
+    }
+    return $full
 }
 
 function Test-DirectoryLiteral {
     param([Parameter(Mandatory = $true)][string] $Path)
     return [System.IO.Directory]::Exists($Path)
+}
+
+# Check the selected directory and every ancestor, not just Robocopy's
+# descendants. A junction at the source or destination argument is unsafe.
+function Assert-PlainDirectoryPath {
+    param([Parameter(Mandatory = $true)][string] $Path)
+
+    $directory = [System.IO.DirectoryInfo]::new($Path)
+    while ($null -ne $directory) {
+        # Windows cannot reliably query attributes on a UNC share root itself.
+        # Its existence was checked by the caller; inspect all paths below it.
+        if ($directory.FullName.StartsWith('\\') -and
+            $directory.FullName.TrimEnd('\') -eq $directory.Root.FullName.TrimEnd('\')) {
+            break
+        }
+        $attributes = [System.IO.File]::GetAttributes($directory.FullName)
+        if (($attributes -band [System.IO.FileAttributes]::Directory) -eq 0 -or
+            ($attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+            throw "Unsafe directory or reparse point: $($directory.FullName)"
+        }
+        $directory = $directory.Parent
+    }
+}
+
+# Check the entire destination tree before invoking Robocopy. Enumerate one
+# directory at a time and never descend into a reparse point. /XJ alone does
+# not protect a destination junction when the source has a matching directory.
+function Assert-PlainDestinationTree {
+    param([Parameter(Mandatory = $true)][string] $Path)
+
+    $pending = New-Object 'System.Collections.Generic.Stack[string]'
+    $pending.Push($Path)
+    while ($pending.Count -gt 0) {
+        $current = $pending.Pop()
+        $attributes = [System.IO.File]::GetAttributes($current)
+        if (($attributes -band [System.IO.FileAttributes]::Directory) -eq 0 -or
+            ($attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+            throw "Unsafe destination directory or reparse point: $current"
+        }
+        $directory = [System.IO.DirectoryInfo]::new($current)
+        foreach ($entry in $directory.EnumerateFileSystemInfos()) {
+            $attributes = [System.IO.File]::GetAttributes($entry.FullName)
+            if (($attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+                throw "Unsafe destination reparse point: $($entry.FullName)"
+            }
+            if (($attributes -band [System.IO.FileAttributes]::Directory) -ne 0) {
+                $pending.Push($entry.FullName)
+            }
+        }
+    }
+}
+
+function Test-SingleGameName {
+    param([Parameter(Mandatory = $true)][string] $Name)
+
+    # Reject Windows device names even with extensions (including COM/LPT
+    # names with the three reserved superscript digits).
+    return ($Name -ne '.' -and $Name -ne '..' -and
+        -not $Name.EndsWith('.') -and
+        $Name.IndexOfAny([System.IO.Path]::GetInvalidFileNameChars()) -lt 0 -and
+        $Name -notmatch '^(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9\u00B9\u00B2\u00B3]|LPT[1-9\u00B9\u00B2\u00B3])(?: *\.| *$)')
+}
+
+function Test-OverlappingRoots {
+    param([string] $First, [string] $Second)
+
+    $a = $First.TrimEnd([char[]]@('\', '/')) + '\'
+    $b = $Second.TrimEnd([char[]]@('\', '/')) + '\'
+    return ($a.StartsWith($b, [System.StringComparison]::OrdinalIgnoreCase) -or
+        $b.StartsWith($a, [System.StringComparison]::OrdinalIgnoreCase))
 }
 
 function Split-ConfigList {
@@ -155,6 +234,11 @@ else {
     )
 }
 
+# Preserve junction exclusion even for a custom switch list.
+if ($script:RoboSwitches -notcontains '/XJ') {
+    $script:RoboSwitches += '/XJ'
+}
+
 $script:GameNames = @(Split-ConfigList $Games)
 if ($script:GameNames.Count -eq 0) {
     Write-Host '[ERROR] No game names were given. Add names to the GAMES variable, separated by commas.'
@@ -222,6 +306,19 @@ if (-not (Test-DirectoryLiteral $LocalRoot)) {
     exit 1
 }
 
+try {
+    Assert-PlainDirectoryPath $RemoteRoot
+    Assert-PlainDirectoryPath $LocalRoot
+    if (Test-OverlappingRoots $RemoteRoot $LocalRoot) {
+        throw 'Remote and local roots must not overlap.'
+    }
+}
+catch {
+    Write-Host "[ERROR] $($_.Exception.Message)"
+    Write-Log "[ERROR] $($_.Exception.Message)"
+    exit 1
+}
+
 $synced = 0
 $skipped = 0
 $failed = 0
@@ -232,7 +329,7 @@ foreach ($game in $script:GameNames) {
         continue
     }
 
-    if ($name -match '[\\/]' -or $name -eq '.' -or $name -eq '..') {
+    if (-not (Test-SingleGameName $name)) {
         Write-Host "[SKIP] Not a single folder name: $name"
         Write-Log "[SKIP] Not a single folder name: $name"
         $skipped++
@@ -253,6 +350,18 @@ foreach ($game in $script:GameNames) {
         Write-Host "[SKIP] Not on remote: $name"
         Write-Log "[SKIP] Not on remote: $name"
         $skipped++
+        continue
+    }
+
+    try {
+        Assert-PlainDirectoryPath $remoteGame
+        Assert-PlainDirectoryPath $localGame
+        Assert-PlainDestinationTree $localGame
+    }
+    catch {
+        Write-Host "[FAIL] $name  $($_.Exception.Message)"
+        Write-Log "[FAIL] $name $($_.Exception.Message)"
+        $failed++
         continue
     }
 
