@@ -29,7 +29,7 @@ jobs:
         with:
           persist-credentials: false
       - name: count
-        uses: CodeAnthem/GHA-LoC-Badge@v2 # approved first-party major tag; peels to f0269b7e4b64eaf2ab4aebde49362d2559bde2e8 (v2.0.1)
+        uses: CodeAnthem/GHA-LoC-Badge@v2 # approved first-party major tag; reviewed v2.0.2 at d3cb8b04f50cbe45c6addea8b63b3174e2b26fb2
         env:
           GH_TOKEN: ${{ github.token }}
         with:

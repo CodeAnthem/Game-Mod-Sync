@@ -1,6 +1,6 @@
 ![Game Mod Sync mirrors selected game folders from a share onto a Windows PC](assets/branding/banner-github.webp)
 
-![lines of code](https://github.com/CodeAnthem/Game-Mod-Sync/raw/images/loc.svg) ![PowerShell](https://img.shields.io/badge/PowerShell-5391FE?logo=powershell&logoColor=white) ![Windows](https://img.shields.io/badge/Windows-0078D6?logo=windows&logoColor=white)
+![lines of code](/../images/loc.svg) ![PowerShell](https://img.shields.io/badge/PowerShell-5391FE?logo=powershell&logoColor=white) ![Windows](https://img.shields.io/badge/Windows-0078D6?logo=windows&logoColor=white) [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](./LICENSE)
 
 Game Mod Sync mirrors a game folder only when that folder already exists both on the share and on this PC.
 
@@ -49,6 +49,10 @@ set "GAMES=Game One,Game Two"
 | [CHANGELOG.md](CHANGELOG.md) | Published and unreleased behavior |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to report a change |
 | [packaging/README.md](packaging/README.md) | README placed in a release archive |
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for reporting bugs and suggestions.
 
 ## Support
 

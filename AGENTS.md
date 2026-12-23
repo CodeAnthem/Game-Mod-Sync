@@ -35,9 +35,9 @@ Use a fresh output directory on a filesystem supporting hard links (such as the 
 | Workflow | Action | Pin |
 | --- | --- | --- |
 | All three | `actions/checkout` | `3d3c42e5aac5ba805825da76410c181273ba90b1` (v7.0.1) |
-| `loc.yml` | `CodeAnthem/GHA-LoC-Badge` | `@v2` (reviewed v2.0.1, `f0269b7e4b64eaf2ab4aebde49362d2559bde2e8` at review) |
+| `loc.yml` | `CodeAnthem/GHA-LoC-Badge` | `@v2` (reviewed v2.0.2, `d3cb8b04f50cbe45c6addea8b63b3174e2b26fb2` at review) |
 
-Central review dated 2026-12-17: the maintainer accepted checkout v7.0.1's documented two runtime findings and 35 full-lockfile findings; this is not a clean audit. Recheck centrally when evidence is stale or the pin changes. LoC v2.0.1 had zero findings. Validate maintained workflows with actionlint and record the binary version and verified archive digest in review evidence.
+Central review dated 2026-12-17: the maintainer accepted checkout v7.0.1's documented two runtime findings and 35 full-lockfile findings; this is not a clean audit. Recheck centrally when evidence is stale or the pin changes. LoC v2.0.2 passed its dependency audit with zero findings. Validate maintained workflows with actionlint and record the binary version and verified archive digest in review evidence.
 
 ## Checks
 
